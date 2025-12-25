@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ultimate Habit Tracker</title>
+    <style>
+        :root {
+            --primary: #1e3a8a; /* Deep Blue from image */
+            --secondary: #eff6ff; /* Light Blue bg */
+            --accent: #3b82f6; /* Bright Blue */
+            --text: #1f2937;
+            --white: #ffffff;
+        }
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background-color: var(--secondary);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        /* Header Section */
+        header {
+            background: var(--primary);
+            color: var(--white);
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* Progress Card */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .card {
+            background: var(--white);
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        }
+
+        .stats-box h2 { margin-top: 0; }
+        .big-number {
+            font-size: 3rem;
+            font-weight: bold;
+            color: var(--accent);
+        }
+
+        /* The Habit Grid */
+        .habit-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: var(--white);
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        }
+
+        th, td {
+            padding: 15px;
+            text-align: center;
+            border-bottom: 1px solid #eee;
+        }
+
+        th {
+            background-color: #f1f5f9;
+            color: var(--primary);
+            font-weight: 600;
+            text-align: left;
+        }
+        
+        /* Specific column widths */
+        th:first-child { width: 40%; } /* Habit Name */
+        
+        /* Checkbox Styling */
+        .check-btn {
+            width: 25px;
+            height: 25px;
+            border: 2px solid #cbd5e1;
+            border-radius: 4px;
+            cursor: pointer;
+            display: inline-block;
+            background: white;
+        }
+
+        .check-btn.completed {
+            background-color: var(--accent);
+            border-color: var(--accent);
+            position: relative;
+        }
+
+        /* Input area */
+        .add-habit-container {
+            margin-top: 20px;
+            display: flex;
+            gap: 10px;
+        }
+
+        input[type="text"] {
+            flex-grow: 1;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+        }
+
+        button.add-btn {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        button.delete-btn {
+            background: none;
+            border: none;
+            color: #ef4444;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>My Habit Tracker</h1>
+        <div id="date-display">December 2025</div>
+    </header>
+
+    <div class="dashboard-grid">
+        <div class="card stats-box">
+            <h2>Weekly Completion</h2>
+            <div class="big-number" id="completion-rate">0%</div>
+            <p>Keep going!</p>
+        </div>
+        
+        <div class="card">
+            <h2>Current Focus</h2>
+            <p>"We are what we repeatedly do. Excellence, then, is not an act, but a habit."</p>
+        </div>
+    </div>
+
+    <table class="habit-table" id="habitTable">
+        <thead>
+            <tr>
+                <th>Habit</th>
+                <th>M</th>
+                <th>T</th>
+                <th>W</th>
+                <th>T</th>
+                <th>F</th>
+                <th>S</th>
+                <th>S</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody id="habit-list">
+            </tbody>
+    </table>
+
+    <div class="add-habit-container">
+        <input type="text" id="newHabitInput" placeholder="Enter a new habit (e.g., Read for 20 mins)...">
+        <button class="add-btn" onclick="addHabit()">Add Habit</button>
+    </div>
+</div>
+
+<script>
+    // 1. Initial Data
+    let habits = JSON.parse(localStorage.getItem('myHabits')) || [
+        { name: "Drink 2L Water", days: [false, false, false, false, false, false, false] },
+        { name: "Exercise", days: [false, false, false, false, false, false, false] }
+    ];
+
+    const habitList = document.getElementById('habit-list');
+    const completionDisplay = document.getElementById('completion-rate');
+
+    // 2. Function to Render the Table
+    function renderHabits() {
+        habitList.innerHTML = '';
+        let totalChecks = 0;
+        let totalPossible = habits.length * 7;
+
+        habits.forEach((habit, index) => {
+            const row = document.createElement('tr');
+            
+            // Name Cell
+            let html = `<td>${habit.name}</td>`;
+            
+            // 7 Days Checkboxes
+            habit.days.forEach((done, dayIndex) => {
+                if(done) totalChecks++;
+                html += `
+                    <td>
+                        <div class="check-btn ${done ? 'completed' : ''}" 
+                             onclick="toggleDay(${index}, ${dayIndex})">
+                        </div>
+                    </td>
+                `;
+            });
+
+            // Delete Button
+            html += `<td><button class="delete-btn" onclick="deleteHabit(${index})">✕</button></td>`;
+            
+            row.innerHTML = html;
+            habitList.appendChild(row);
+        });
+
+        updateStats(totalChecks, totalPossible);
+        saveData();
+    }
+
+    // 3. Logic Functions
+    function toggleDay(habitIndex, dayIndex) {
+        habits[habitIndex].days[dayIndex] = !habits[habitIndex].days[dayIndex];
+        renderHabits();
+    }
+
+    function addHabit() {
+        const input = document.getElementById('newHabitInput');
+        const value = input.value.trim();
+        if (value) {
+            habits.push({ name: value, days: Array(7).fill(false) });
+            input.value = '';
+            renderHabits();
+        }
+    }
+
+    function deleteHabit(index) {
+        habits.splice(index, 1);
+        renderHabits();
+    }
+
+    function updateStats(total, possible) {
+        if (possible === 0) {
+            completionDisplay.innerText = "0%";
+            return;
+        }
+        const percentage = Math.round((total / possible) * 100);
+        completionDisplay.innerText = percentage + "%";
+    }
+
+    function saveData() {
+        localStorage.setItem('myHabits', JSON.stringify(habits));
+    }
+
+    // Initialize
+    renderHabits();
+</script>
+
+</body>
+</html>
